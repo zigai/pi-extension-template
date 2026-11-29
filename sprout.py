@@ -40,7 +40,7 @@ class ConsoleLike(Protocol):
 
 WORKFLOW_CHOICES = [("ci", "GitHub Actions CI")]
 GITHUB_REPO_TOPICS = ("pi", "pi-extension", "pi-coding-agent")
-EXTENSION_SETTINGS_PACKAGE_VERSION = "0.5.3"
+EXTENSION_SETTINGS_PACKAGE_VERSION = "0.6.0"
 MINIMUM_PI_VERSION = "0.84.0"
 
 LICENSE_CHOICES = list(SPDX_LICENSE_CHOICES)
@@ -195,7 +195,7 @@ def _package_dependencies(
     )
     return [
         ("@zigai/pi-extension-settings", settings_package),
-        ("typebox", "^1.3.11"),
+        ("typebox", "^1.4.7"),
     ]
 
 
@@ -203,15 +203,15 @@ def _dev_dependencies(answers: Mapping[str, object]) -> list[tuple[str, str]]:
     pi_version = str(answers["pi_version"])
     dependencies = [
         ("@earendil-works/pi-coding-agent", f"^{pi_version}"),
-        ("@types/node", "^22.19.0"),
-        ("@vitest/coverage-v8", "^4.1.10"),
-        ("oxfmt", "^0.71.0"),
-        ("oxlint", "^1.86.0"),
-        ("oxlint-rules", "0.4.3"),
-        ("oxlint-tsgolint", "^7.0.2003"),
-        ("typebox", "^1.3.11"),
+        ("@types/node", "~22.19.21"),
+        ("@vitest/coverage-v8", "^5.1.0"),
+        ("oxfmt", "^0.79.0"),
+        ("oxlint", "^1.94.0"),
+        ("oxlint-rules", "0.4.4"),
+        ("oxlint-tsgolint", "^7.0.2007"),
+        ("typebox", "^1.4.7"),
         ("typescript", "^7.0.2"),
-        ("vitest", "^4.1.10"),
+        ("vitest", "^5.1.0"),
     ]
     return sorted(dependencies, key=lambda item: item[0])
 

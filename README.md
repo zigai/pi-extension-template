@@ -14,7 +14,7 @@ A Sprout template for typed Pi coding agent extensions.
 
 - [Sprout](https://github.com/zigai/sprout)
 - Git
-- Node.js 22.19+ and npm
+- Node.js 26.13+ and npm 12.2.2+
 - [GitHub CLI](https://cli.github.com/) (optional, for GitHub repository creation)
 
 ## Usage

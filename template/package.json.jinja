@@ -67,9 +67,21 @@
 {%- endfor %}
   },
   "engines": {
-    "node": ">=22.19.0 <27"
+    "node": ">=22.19.0"
   },
-  "packageManager": "npm@11.19.0",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=26.13.0",
+      "onFail": "error"
+    },
+    "packageManager": {
+      "name": "npm",
+      "version": ">=12.2.2",
+      "onFail": "error"
+    }
+  },
+  "packageManager": "npm@12.2.2",
   "pi": {
     "extensions": [
       "./src/index.ts"

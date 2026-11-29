@@ -31,6 +31,10 @@ lint:
 test *args:
     @npm test -- "$@"
 
+# Run the tests on the lowest Node version Pi supports
+test-floor:
+    npm exec --allow-scripts=node --package=node@22.19.0 -- vitest run
+
 # Build local JavaScript artifacts in dist
 build:
     npm run build
@@ -74,6 +78,11 @@ lock:
 [no-exit-message]
 lockcheck:
     npm ci --dry-run --ignore-scripts
+
+# Update dependencies to their newest versions, keeping Pi and @types/node on Pi's lines
+update:
+    npx npm-check-updates@23.1.1 -u --reject @types/node,@earendil-works/pi-coding-agent
+    npm install
 
 # List available recipes
 [default]
