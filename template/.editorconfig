@@ -47,4 +47,3 @@ switch_case_indent = true
 
 [*.{js,mjs,cjs,ts,tsx}]
 indent_size = 4
-
