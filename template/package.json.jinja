@@ -6,17 +6,17 @@
 {%- for keyword in keywords %}
     {{ keyword|tojson }}{% if not loop.last %},{% endif %}
 {%- endfor %}
-  ],
-  "homepage": {{ (repository_url ~ "#readme")|tojson }},
+  ],{% if repository_web_url %}
+  "homepage": {{ (repository_web_url ~ "#readme")|tojson }},
   "bugs": {
-    "url": {{ (repository_url ~ "/issues")|tojson }}
-  },
+    "url": {{ (repository_web_url ~ "/issues")|tojson }}
+  },{% endif %}
   "license": {{ license_value|tojson }},
-  "author": {{ author_name|tojson }},
+  "author": {{ author_name|tojson }},{% if repository_git_url %}
   "repository": {
     "type": "git",
     "url": {{ repository_git_url|tojson }}
-  },
+  },{% endif %}
   "files": [
     "src",
     "README.md"{% if include_settings %},
