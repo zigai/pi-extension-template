@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -11,7 +12,22 @@ import { Value } from "typebox/value";
 
 const execFileAsync = promisify(execFile);
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const npmExecutable = process.platform === "win32" ? "npm.cmd" : "npm";
+const runNpm = (args, options) => {
+    if (process.platform === "win32") {
+        const npmCliPath = path.join(
+            path.dirname(process.execPath),
+            "node_modules",
+            "npm",
+            "bin",
+            "npm-cli.js",
+        );
+        if (existsSync(npmCliPath)) {
+            return execFileAsync(process.execPath, [npmCliPath, ...args], options);
+        }
+        return execFileAsync("npm.cmd", args, { ...options, shell: true });
+    }
+    return execFileAsync("npm", args, options);
+};
 
 const SettingsManifestSchema = Type.Object({
     definition: Type.String(),
@@ -47,8 +63,7 @@ const consumerDirectory = path.join(temporaryRoot, "consumer");
 
 try {
     await mkdir(packDirectory, { recursive: true });
-    const { stdout } = await execFileAsync(
-        npmExecutable,
+    const { stdout } = await runNpm(
         ["pack", "--pack-destination", packDirectory, "--ignore-scripts", "--json"],
         { cwd: packageRoot, encoding: "utf8" },
     );
@@ -98,8 +113,7 @@ try {
         path.join(consumerDirectory, "package.json"),
         `${JSON.stringify({ private: true, type: "module" }, undefined, 2)}\n`,
     );
-    await execFileAsync(
-        npmExecutable,
+    await runNpm(
         [
             "install",
             "--ignore-scripts",
