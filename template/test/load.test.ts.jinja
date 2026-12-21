@@ -12,12 +12,19 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 {% if include_settings %}
 import settingsInput from "../src/settings-input.ts";
-import { {{ settings_loader_name }} } from "../src/settings.ts";
+import { {{ settings_loader_name }} as loadSettings } from "../src/settings.ts";
 {% endif %}
 const extensionPath = fileURLToPath(new URL("../src/index.ts", import.meta.url));
+{%- set suite_name = (title_name ~ " extension")|tojson %}
+{%- if ("const suiteName = " ~ suite_name ~ ";")|length > 100 %}
+const suiteName =
+    {{ suite_name }};
+{%- else %}
+const suiteName = {{ suite_name }};
+{%- endif %}
 
 // All Pi and extension I/O is confined to this fixture for the whole lifecycle.
-describe("{{ title_name }} extension", { concurrent: false }, () => {
+describe(suiteName, { concurrent: false }, () => {
     let root: string;
     let agentDir: string;
 {% if include_settings %}    let settingsPath: string;
@@ -25,7 +32,7 @@ describe("{{ title_name }} extension", { concurrent: false }, () => {
     const sessions: AgentSession[] = [];
 
     beforeEach(async () => {
-        root = await mkdtemp(path.join(tmpdir(), "{{ repo_name }}-"));
+        root = await mkdtemp(path.join(tmpdir(), "pi-extension-"));
         agentDir = path.join(root, "agent");
 {% if include_settings %}        settingsPath = path.join(agentDir, "extension-settings", `${settingsInput.id}.json`);
 {% endif %}        previousAgentDir = process.env.PI_CODING_AGENT_DIR;
@@ -74,13 +81,13 @@ describe("{{ title_name }} extension", { concurrent: false }, () => {
     it("loads settings on explicit first use and preserves malformed files", async () => {
         const runner = await loadRunner();
         const ctx = runner.createContext();
-        const initial = {{ settings_loader_name }}(ctx);
+        const initial = loadSettings(ctx);
         expect(initial.settings.enabled).toBe(true);
         expect(initial.diagnostics).toEqual([]);
         expect(JSON.parse(await readFile(settingsPath, "utf8"))).toMatchObject({ enabled: true });
 
         await writeFile(settingsPath, "{broken");
-        const malformed = {{ settings_loader_name }}(ctx);
+        const malformed = loadSettings(ctx);
         expect(malformed.diagnostics.length).toBeGreaterThan(0);
         await expect(readFile(settingsPath, "utf8")).resolves.toBe("{broken");
     });
@@ -95,11 +102,11 @@ describe("{{ title_name }} extension", { concurrent: false }, () => {
         );
 
         const ctx = runner.createContext();
-        const untrusted = {{ settings_loader_name }}({
+        const untrusted = loadSettings({
             ...ctx,
             isProjectTrusted: () => false,
         });
-        const trusted = {{ settings_loader_name }}({
+        const trusted = loadSettings({
             ...ctx,
             isProjectTrusted: () => true,
         });

@@ -57,7 +57,7 @@ const packageManifest = Value.Parse(
     PackageManifestSchema,
     JSON.parse(await readFile(path.join(packageRoot, "package.json"), "utf8")),
 );
-const temporaryRoot = await mkdtemp(path.join(tmpdir(), "{{ repo_name }}-package-check-"));
+const temporaryRoot = await mkdtemp(path.join(tmpdir(), "pi-package-check-"));
 const packDirectory = path.join(temporaryRoot, "pack");
 const consumerDirectory = path.join(temporaryRoot, "consumer");
 

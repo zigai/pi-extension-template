@@ -5,6 +5,7 @@ import shutil
 import subprocess
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from jinja2 import Environment
 from jinja2.ext import Extension
@@ -25,7 +26,9 @@ from sprout import (
     package_license_value,
     parse_github_repository_url,
     render_project,
+    repository_git_url,
     repository_url_question,
+    repository_web_url,
     should_skip_license_file,
     skip_workflows,
     title_case,
@@ -75,6 +78,9 @@ def installed_pi_version() -> str:
     except (OSError, subprocess.TimeoutExpired):
         return minimum_pi_version
 
+    if result.returncode != 0:
+        return minimum_pi_version
+
     version = result.stdout.strip().splitlines()[0] if result.stdout.strip() else ""
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         return minimum_pi_version
@@ -103,12 +109,34 @@ def settings_loader_name(repo_name: str) -> str:
     return f"load{feature_name or 'Extension'}Settings"
 
 
+def normalized_repository_web_url(repository_url: str) -> str:
+    cleaned = repository_url.strip().rstrip("/")
+    if not cleaned:
+        return ""
+
+    web_url = repository_web_url(cleaned)
+    if web_url:
+        return web_url
+
+    ssh_match = re.fullmatch(r"git@(?P<host>[^:]+):(?P<path>.+)", cleaned)
+    if ssh_match is not None:
+        path = ssh_match.group("path").lstrip("/").removesuffix(".git").rstrip("/")
+        return f"https://{ssh_match.group('host')}/{path}" if path else ""
+
+    parsed = urlsplit(cleaned)
+    if parsed.scheme == "ssh" and parsed.hostname:
+        path = parsed.path.lstrip("/").removesuffix(".git").rstrip("/")
+        return f"https://{parsed.hostname}/{path}" if path else ""
+
+    return cleaned.removesuffix(".git").rstrip("/")
+
+
 def settings_schema_id(repository_url: str) -> str:
-    repository = parse_github_repository_url(repository_url)
+    web_url = normalized_repository_web_url(repository_url)
+    repository = parse_github_repository_url(web_url)
     if repository is not None:
         return f"https://raw.githubusercontent.com/{repository.target}/HEAD/config.schema.json"
-    cleaned = repository_url.rstrip("/")
-    return f"{cleaned}/raw/HEAD/config.schema.json" if cleaned else ""
+    return f"{web_url}/raw/HEAD/config.schema.json" if web_url else ""
 
 
 def package_keywords(answers: Mapping[str, object]) -> list[str]:
@@ -161,13 +189,19 @@ def derived_answers(
 ) -> dict[str, object]:
     package_name = str(answers["package_name"])
     repo_name = str(answers["repo_name"])
-    repository_url = str(answers.get("repository_url") or "").rstrip("/")
+    raw_repository_url = str(answers.get("repository_url") or "").strip()
+    repo_context = github_context(raw_repository_url)
+    web_url = normalized_repository_web_url(raw_repository_url)
+    if web_url and not repo_context["repository_web_url"]:
+        repo_context["repository_web_url"] = web_url
+        repo_context["repository_url"] = web_url
+        repo_context["repository_git_url"] = repository_git_url(web_url)
 
     result: dict[str, object] = dict(answers)
     result.setdefault("include_settings", False)
     result.setdefault("github_actions", [])
     result.setdefault("author_name", str(env.globals.get("git_user_name") or ""))
-    result.update(github_context(repository_url))
+    result.update(repo_context)
     result.update(
         {
             "dev_dependencies": dev_dependencies(result),
@@ -181,7 +215,7 @@ def derived_answers(
             "package_name_unscoped": package_name_without_scope(package_name),
             "peer_dependencies": peer_dependencies(),
             "settings_loader_name": settings_loader_name(repo_name),
-            "settings_schema_id": settings_schema_id(repository_url),
+            "settings_schema_id": settings_schema_id(raw_repository_url),
             "title_name": title_case(repo_name),
         }
     )

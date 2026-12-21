@@ -15,12 +15,20 @@ export const settingsSchema = Type.Object(
 export const settingsInput = {
     id: {{ repo_name|tojson }},
     title: {{ title_name|tojson }},
-    description: {{ ("Settings for " ~ title_name ~ ".")|tojson }},
-{%- if settings_schema_id|length > 83 %}
+{%- set settings_description = ("Settings for " ~ title_name ~ ".")|tojson %}
+{%- if ("    description: " ~ settings_description ~ ",")|length > 100 %}
+    description:
+        {{ settings_description }},
+{%- else %}
+    description: {{ settings_description }},
+{%- endif %}
+{%- if settings_schema_id %}
+{%- if ("    schemaId: " ~ (settings_schema_id|tojson) ~ ",")|length > 100 %}
     schemaId:
         {{ settings_schema_id|tojson }},
 {%- else %}
     schemaId: {{ settings_schema_id|tojson }},
+{%- endif %}
 {%- endif %}
     schema: settingsSchema,
 } as const satisfies ExtensionSettingsDefinitionInput<typeof settingsSchema>;
