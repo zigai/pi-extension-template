@@ -307,7 +307,6 @@ def apply(context: ManifestContext) -> list[Path]:
         answers=derived_answers(context.env, context.answers),
         skip=should_skip_file,
         post_actions=ProjectPostActionOptions(
-            commit_message="chore: initialize pi extension",
             fallback_repo_name="pi-extension",
             topics=github_repo_topics,
         ),
